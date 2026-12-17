@@ -9,7 +9,7 @@
  * 接收用户输入，并将用户输入转换成命令后开始运行游戏。
  *
  * @author  Michael Kölling and David J. Barnes
- * @version 1.0
+ * @version 1.1
  */
 package cn.edu.whut.sept.zuul;
 
@@ -17,6 +17,7 @@ package cn.edu.whut.sept.zuul;
  * 游戏主控类（类级注释见文件顶部包声明之前）。
  * <p>
  * 本类负责：创建房间并连接成迷宫、打印欢迎信息、驱动主循环、解析用户输入并分派命令。
+ * 命令分派已委托给 {@link CommandDispatcher}，新增命令不再需要修改本类的分支逻辑。
  * </p>
  */
 public class Game
@@ -27,15 +28,20 @@ public class Game
     /** 玩家当前所在的房间 */
     private Room currentRoom;
 
+    /** 命令分派器，维护命令词到具体处理器的映射 */
+    private final CommandDispatcher dispatcher;
+
     /**
-     * 创建游戏并初始化内部数据和解析器。
+     * 创建游戏并初始化内部数据、命令分派器和解析器。
      */
     public Game()
     {
         // 先创建房间并建立出口连接，再把玩家放在起点房间
         createRooms();
-        // 创建命令解析器，用于后续读取用户输入
-        parser = new Parser();
+        // 建立命令处理器映射；命令词列表也由此统一产生
+        dispatcher = createCommandDispatcher();
+        // 用分派器提供的命令词初始化解析器，保证校验与执行使用同一份配置
+        parser = new Parser(new CommandWords(dispatcher.getCommandWords()));
     }
 
     /**
@@ -48,7 +54,7 @@ public class Game
         // create the rooms：创建五个房间对象，构造参数为房间描述
         outside = new Room("outside the main entrance of the university");
         theater = new Room("in a lecture theater");
-        pub = new Room("in the campus pub");
+        pub = new Room("in a campus pub");
         lab = new Room("in a computing lab");
         office = new Room("in the computing admin office");
 
@@ -68,6 +74,25 @@ public class Game
 
         // start game outside：游戏从大学正门外开始
         currentRoom = outside;
+    }
+
+    /**
+     * 创建命令分派器并注册所有支持的命令。
+     * <p>
+     * 新增命令时只需在此处增加一行 {@code register} 调用，
+     * 并实现对应的 {@link GameCommand} 接口，无须改动 {@link #processCommand(Command)}。
+     * </p>
+     *
+     * @return 已注册好全部命令处理器的分派器
+     */
+    private CommandDispatcher createCommandDispatcher()
+    {
+        CommandDispatcher result = new CommandDispatcher();
+        // 注册顺序与样例工程 help 输出顺序保持一致：go quit help
+        result.register("go", new GoCommand());
+        result.register("quit", new QuitCommand());
+        result.register("help", new HelpCommand());
+        return result;
     }
 
     /**
@@ -107,35 +132,17 @@ public class Game
 
     /**
      * 执行用户输入的游戏指令。
+     * <p>
+     * 方法本身不再包含任何命令分支，只把命令交给 {@link CommandDispatcher} 处理。
+     * </p>
      *
      * @param command 待处理的游戏指令，由解析器从用户输入内容生成
      * @return 如果执行的是游戏结束指令，则返回 true，否则返回 false
      */
     private boolean processCommand(Command command)
     {
-        boolean wantToQuit = false;
-
-        if(command.isUnknown()) {
-            // 命令词未被识别，提示用户后继续游戏
-            System.out.println("I don't know what you mean...");
-            return false;
-        }
-
-        String commandWord = command.getCommandWord();
-        if (commandWord.equals("help")) {
-            // help：打印帮助信息
-            printHelp();
-        }
-        else if (commandWord.equals("go")) {
-            // go：尝试移动到指定方向的房间
-            goRoom(command);
-        }
-        else if (commandWord.equals("quit")) {
-            // quit：由 quit() 判断是否真的结束游戏
-            wantToQuit = quit(command);
-        }
-        // else command not recognised. 其他已识别但未分派的命令暂不处理
-        return wantToQuit;
+        // 由分派器查找处理器并执行命令，返回是否需要结束游戏
+        return dispatcher.dispatch(command, this);
     }
 
     // implementations of user commands:
@@ -143,8 +150,11 @@ public class Game
     /**
      * 执行 help 指令，在终端打印游戏帮助信息。
      * 此处会输出游戏中用户可以输入的命令列表。
+     * <p>
+     * 由 {@link HelpCommand} 调用，因此访问权限为包内可见。
+     * </p>
      */
-    private void printHelp()
+    void printHelp()
     {
         System.out.println("You are lost. You are alone. You wander");
         System.out.println("around at the university.");
@@ -160,7 +170,7 @@ public class Game
      *
      * @param command 包含移动方向的命令对象
      */
-    private void goRoom(Command command)
+    void goRoom(Command command)
     {
         if(!command.hasSecondWord()) {
             // if there is no second word, we don't know where to go...
@@ -175,11 +185,11 @@ public class Game
         Room nextRoom = currentRoom.getExit(direction);
 
         if (nextRoom == null) {
-            // 没有这个方向的出口，保持当前房间不变
+            // There is no door! 该方向没有出口，保持在原房间
             System.out.println("There is no door!");
         }
         else {
-            // 存在出口：更新当前房间并打印新房间的完整描述
+            // 存在出口：更新当前房间并输出新房间描述
             currentRoom = nextRoom;
             System.out.println(currentRoom.getLongDescription());
         }
@@ -191,7 +201,7 @@ public class Game
      * @param command 用户输入的退出命令对象
      * @return 如果游戏需要退出则返回 true，否则返回 false
      */
-    private boolean quit(Command command)
+    boolean quit(Command command)
     {
         if(command.hasSecondWord()) {
             // quit 后面还带有参数，按样例逻辑提示用户

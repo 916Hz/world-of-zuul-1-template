@@ -10,7 +10,7 @@ import java.util.Scanner;
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.0
+ * @version 1.1
  */
 public class Parser
 {
@@ -21,11 +21,17 @@ public class Parser
     private Scanner reader;
 
     /**
-     * 构造解析器，初始化命令集合与标准输入扫描器。
+     * 构造解析器，并注入由命令分派器生成的合法命令集合。
+     *
+     * @param commands 合法命令集合，不能为 null
+     * @throws IllegalArgumentException 如果 {@code commands} 为 null
      */
-    public Parser()
+    public Parser(CommandWords commands)
     {
-        commands = new CommandWords();
+        if (commands == null) {
+            throw new IllegalArgumentException("commands must not be null");
+        }
+        this.commands = commands;
         reader = new Scanner(System.in);
     }
 
@@ -66,7 +72,7 @@ public class Parser
             return new Command(word1, word2);
         }
         else {
-            // 非法命令：命令词传 null，Game 会据此识别为未知命令
+            // 非法命令：命令词传 null，分派器会据此识别为未知命令
             return new Command(null, word2);
         }
     }

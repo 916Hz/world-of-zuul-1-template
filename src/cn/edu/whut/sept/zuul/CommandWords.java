@@ -1,31 +1,45 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 /**
  * 合法命令集合。
  * <p>
  * 保存游戏中允许出现的命令词，并提供命令校验和命令列表打印功能。
- * 当前版本支持 {@code go}、{@code quit}、{@code help} 三个命令。
+ * 命令词由 {@link CommandDispatcher} 提供，不再在本类中硬编码，
+ * 因此新增命令时只需注册处理器，帮助列表会自动同步。
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.0
+ * @version 1.1
  */
 public class CommandWords
 {
-    /** 所有合法命令词组成的静态常量数组 */
-    private static final String[] validCommands = {
-            "go", "quit", "help"
-    };
+    /** 合法命令词集合，使用 LinkedHashSet 保持插入顺序 */
+    private final Set<String> validCommands;
 
     /**
-     * 构造命令集合对象。
-     * <p>
-     * 当前无须初始化额外状态，保留构造器以便后续扩展。
-     * </p>
+     * 构造空的命令集合。
      */
     public CommandWords()
     {
-        // nothing to do at the moment... 当前没有需要初始化的字段
+        validCommands = new LinkedHashSet<>();
+    }
+
+    /**
+     * 根据给定的命令词集合构造命令集合。
+     *
+     * @param commands 命令词集合，通常由 {@link CommandDispatcher#getCommandWords()} 提供
+     */
+    public CommandWords(Collection<String> commands)
+    {
+        validCommands = new LinkedHashSet<>();
+        if (commands != null) {
+            // 复制一份，避免外部集合变化影响当前对象
+            validCommands.addAll(commands);
+        }
     }
 
     /**
@@ -36,14 +50,8 @@ public class CommandWords
      */
     public boolean isCommand(String aString)
     {
-        // 遍历合法命令数组，逐一进行比较
-        for(int i = 0; i < validCommands.length; i++) {
-            // 使用 equals 精确匹配；aString 为 null 时 equals 返回 false，不会抛出异常
-            if(validCommands[i].equals(aString))
-                return true;
-        }
-        // 没有匹配到任何合法命令
-        return false;
+        // null 不可能是合法命令，直接返回 false
+        return aString != null && validCommands.contains(aString);
     }
 
     /**
@@ -51,7 +59,7 @@ public class CommandWords
      */
     public void showAll()
     {
-        // 逐个打印命令词，命令之间用两个空格分隔
+        // 按注册顺序逐个打印命令词，命令之间用两个空格分隔
         for(String command: validCommands) {
             System.out.print(command + "  ");
         }
