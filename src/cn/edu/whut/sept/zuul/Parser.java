@@ -5,34 +5,48 @@ import java.util.Scanner;
 /**
  * 命令解析器。
  * <p>
- * 从标准输入读取一行文本，按空白字符拆分为命令词和可选的第二个词，
+ * 从 {@link GameIO} 读取一行文本，按空白字符拆分为命令词和可选的第二个词，
  * 并通过 {@link CommandWords} 校验命令词后构造 {@link Command} 对象。
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.1
+ * @version 1.2
  */
 public class Parser
 {
     /** 合法命令集合，用于校验输入中的第一个单词 */
     private CommandWords commands;
 
-    /** 从标准输入读取文本的扫描器 */
-    private Scanner reader;
+    /** 游戏 IO，负责输出提示符和读取输入 */
+    private GameIO io;
 
     /**
-     * 构造解析器，并注入由命令分派器生成的合法命令集合。
+     * 构造解析器，使用命令行 IO。
      *
      * @param commands 合法命令集合，不能为 null
-     * @throws IllegalArgumentException 如果 {@code commands} 为 null
      */
     public Parser(CommandWords commands)
+    {
+        this(commands, new ConsoleIO());
+    }
+
+    /**
+     * 构造解析器，并注入命令集合与游戏 IO。
+     *
+     * @param commands 合法命令集合，不能为 null
+     * @param io 游戏 IO，不能为 null
+     * @throws IllegalArgumentException 如果 {@code commands} 或 {@code io} 为 null
+     */
+    public Parser(CommandWords commands, GameIO io)
     {
         if (commands == null) {
             throw new IllegalArgumentException("commands must not be null");
         }
+        if (io == null) {
+            throw new IllegalArgumentException("io must not be null");
+        }
         this.commands = commands;
-        reader = new Scanner(System.in);
+        this.io = io;
     }
 
     /**
@@ -51,10 +65,10 @@ public class Parser
         String word2 = null;
 
         // 打印提示符，提示用户可以输入命令
-        System.out.print("> ");
+        io.print("> ");
 
         // 读取用户输入的一整行文本
-        inputLine = reader.nextLine();
+        inputLine = io.readLine();
 
         // 用空白字符把输入行拆分成单词
         Scanner tokenizer = new Scanner(inputLine);
@@ -62,7 +76,7 @@ public class Parser
             // 第一个单词作为命令词
             word1 = tokenizer.next();
             if(tokenizer.hasNext()) {
-                // 第二个单词作为命令参数（如移动方向）
+                // 第二个单词作为命令参数（如移动方向或物品名称）
                 word2 = tokenizer.next();
             }
         }
@@ -82,7 +96,7 @@ public class Parser
      */
     public void showCommands()
     {
-        // 委托 CommandWords 打印所有合法命令
-        commands.showAll();
+        // 通过 GameIO 打印，命令行和图形界面均可正确显示
+        commands.showAll(io);
     }
 }

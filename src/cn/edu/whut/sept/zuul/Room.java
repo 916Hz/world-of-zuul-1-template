@@ -1,18 +1,20 @@
 package cn.edu.whut.sept.zuul;
 
-import java.util.Set;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 表示游戏世界中的一个房间。
  * <p>
- * 每个房间拥有一个描述文本以及若干出口。出口使用「方向字符串 -> 相邻房间」的映射保存，
- * 因此房间之间可以形成任意连通图。当前样例中 {@code outside} 连接到 {@code theater}、
- * {@code pub} 和 {@code lab}，而 {@code lab} 又连接到 {@code office}。
+ * 每个房间拥有一个描述文本、若干出口以及任意数量的物品。
+ * 出口使用「方向字符串 -> 相邻房间」的映射保存；物品使用列表保存，支持按名称查找和移除。
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.0
+ * @version 1.2
  */
 public class Room
 {
@@ -21,6 +23,9 @@ public class Room
 
     /** 方向到相邻房间的映射，例如 east -> theater */
     private HashMap<String, Room> exits;
+
+    /** 房间内存放的物品 */
+    private final List<Item> items;
 
     /**
      * 构造房间对象。
@@ -33,6 +38,8 @@ public class Room
         this.description = description;
         // 初始化空的出口映射，后续通过 setExit() 添加出口
         exits = new HashMap<>();
+        // 初始化空的物品列表
+        items = new ArrayList<>();
     }
 
     /**
@@ -66,6 +73,104 @@ public class Room
     {
         // 拼接房间描述和出口列表，作为进入房间后的输出
         return "You are " + description + ".\n" + getExitString();
+    }
+
+    /**
+     * 返回用于 look 命令的完整描述，包括房间信息、物品和总重量。
+     *
+     * @return 房间描述、物品列表和总重量组成的字符串
+     */
+    public String getLookDescription()
+    {
+        StringBuilder result = new StringBuilder(getLongDescription());
+        result.append("\nItems here:");
+        if (items.isEmpty()) {
+            result.append(" none");
+        }
+        else {
+            for (Item item : items) {
+                result.append("\n  ").append(item);
+            }
+        }
+        result.append("\nTotal weight: ").append(getTotalWeight());
+        return result.toString();
+    }
+
+    /**
+     * 向房间添加一个物品。
+     *
+     * @param item 要添加的物品
+     */
+    public void addItem(Item item)
+    {
+        if (item != null) {
+            items.add(item);
+        }
+    }
+
+    /**
+     * 按名称移除房间中的一个物品。
+     *
+     * @param name 物品名称，忽略大小写
+     * @return 被移除的物品；不存在时返回 null
+     */
+    public Item removeItem(String name)
+    {
+        if (name == null) {
+            return null;
+        }
+        Iterator<Item> iterator = items.iterator();
+        while (iterator.hasNext()) {
+            Item item = iterator.next();
+            if (item.getName().equalsIgnoreCase(name)) {
+                iterator.remove();
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按名称查找房间中的物品。
+     *
+     * @param name 物品名称，忽略大小写
+     * @return 找到的物品；不存在时返回 null
+     */
+    public Item getItem(String name)
+    {
+        if (name == null) {
+            return null;
+        }
+        for (Item item : items) {
+            if (item.getName().equalsIgnoreCase(name)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 返回房间内物品的只读视图。
+     *
+     * @return 物品列表
+     */
+    public List<Item> getItems()
+    {
+        return java.util.Collections.unmodifiableList(items);
+    }
+
+    /**
+     * 返回房间内所有物品的总重量。
+     *
+     * @return 总重量
+     */
+    public int getTotalWeight()
+    {
+        int total = 0;
+        for (Item item : items) {
+            total += item.getWeight();
+        }
+        return total;
     }
 
     /**

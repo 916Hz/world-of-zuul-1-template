@@ -14,20 +14,36 @@ import java.util.Set;
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.1
+ * @version 1.2
  */
 public class CommandDispatcher
 {
+    /** 使用 LinkedHashMap 保持注册顺序，使 help 输出的命令列表顺序稳定 */
+    private final Map<String, GameCommand> handlers = new LinkedHashMap<>();
+
+    /** 游戏 IO，用于输出未知命令等提示信息 */
+    private final GameIO io;
+
     /**
-     * 构造空的命令分派器。
+     * 构造使用命令行 IO 的命令分派器。
      */
     public CommandDispatcher()
     {
-        // 处理器映射已在字段声明处初始化，这里无须额外逻辑
+        this(new ConsoleIO());
     }
 
-    /** 使用 LinkedHashMap 保持注册顺序，使 help 输出的命令列表顺序稳定 */
-    private final Map<String, GameCommand> handlers = new LinkedHashMap<>();
+    /**
+     * 构造命令分派器并注入游戏 IO。
+     *
+     * @param io 游戏 IO，不能为 null
+     */
+    public CommandDispatcher(GameIO io)
+    {
+        if (io == null) {
+            throw new IllegalArgumentException("io must not be null");
+        }
+        this.io = io;
+    }
 
     /**
      * 注册一个命令处理器。
@@ -78,18 +94,18 @@ public class CommandDispatcher
     {
         if (command == null || command.isUnknown()) {
             // 未知命令：保持原样例行为的提示信息
-            System.out.println("I don't know what you mean...");
+            io.println("I don't know what you mean...");
             return false;
         }
 
         GameCommand handler = handlers.get(command.getCommandWord());
         if (handler == null) {
             // 理论上 Parser 只会返回已注册命令；此处保留兜底以增强健壮性
-            System.out.println("I don't know what you mean...");
+            io.println("I don't know what you mean...");
             return false;
         }
 
-        // 命令模式的核心：由具体处理器决定如何执行，不再依赖 if/else 分支
+        // 命令模式的核心：由具体处理器执行命令
         return handler.execute(game, command);
     }
 }

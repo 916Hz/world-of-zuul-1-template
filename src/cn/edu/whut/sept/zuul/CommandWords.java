@@ -1,6 +1,7 @@
 package cn.edu.whut.sept.zuul;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -13,7 +14,7 @@ import java.util.Set;
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.1
+ * @version 1.2
  */
 public class CommandWords
 {
@@ -55,15 +56,35 @@ public class CommandWords
     }
 
     /**
+     * 返回全部合法命令词。
+     *
+     * @return 不可修改的命令词集合
+     */
+    public Set<String> getValidCommands()
+    {
+        return Collections.unmodifiableSet(validCommands);
+    }
+
+    /**
      * 在标准输出中打印全部合法命令。
      */
     public void showAll()
     {
+        showAll(new ConsoleIO());
+    }
+
+    /**
+     * 通过指定的游戏 IO 打印全部合法命令。
+     *
+     * @param io 用于输出命令列表的游戏 IO
+     */
+    public void showAll(GameIO io)
+    {
         // 按注册顺序逐个打印命令词，命令之间用两个空格分隔
         for(String command: validCommands) {
-            System.out.print(command + "  ");
+            io.print(command + "  ");
         }
         // 命令列表结束后换行
-        System.out.println();
+        io.println("");
     }
 }
