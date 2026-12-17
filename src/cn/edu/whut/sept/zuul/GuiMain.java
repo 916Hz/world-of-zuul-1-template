@@ -80,7 +80,7 @@ public class GuiMain
     {
         JFrame frame = new JFrame("World of Zuul - GUI");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(980, 680);
+        frame.setSize(1100, 760);
         frame.setLocationRelativeTo(null);
 
         // 创建游戏 IO 与游戏实例，按钮监听器需要访问它们
@@ -109,7 +109,8 @@ public class GuiMain
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 new JScrollPane(output), infoPanel);
-        splitPane.setDividerLocation(0.68);
+        // 左侧输出区约占三分之一，窗口缩放时保持该比例
+        splitPane.setResizeWeight(0.32);
 
         // 底部：移动按钮、操作按钮、命令输入框
         JPanel directionPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -152,6 +153,8 @@ public class GuiMain
         frame.add(controlPanel, BorderLayout.SOUTH);
 
         frame.setVisible(true);
+        // 窗口显示后再按比例设置分隔条位置，确保左侧输出区默认足够宽
+        splitPane.setDividerLocation(0.32);
         refreshStatus();
         input.requestFocusInWindow();
 
