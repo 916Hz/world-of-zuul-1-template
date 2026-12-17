@@ -80,7 +80,7 @@ public class GuiMain
     {
         JFrame frame = new JFrame("World of Zuul - GUI");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1100, 760);
+        frame.setSize(1100, 640);
         frame.setLocationRelativeTo(null);
 
         // 创建游戏 IO 与游戏实例，按钮监听器需要访问它们
@@ -171,7 +171,7 @@ public class GuiMain
      */
     private static JTextArea createOutputArea()
     {
-        JTextArea output = new JTextArea();
+        JTextArea output = new JTextArea(14, 45);
         output.setEditable(false);
         output.setLineWrap(true);
         output.setWrapStyleWord(true);
@@ -190,6 +190,7 @@ public class GuiMain
     private static JPanel createListPanel(String title, JList<Item> list)
     {
         list.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        list.setVisibleRowCount(6);
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBorder(BorderFactory.createTitledBorder(title));
         panel.add(new JScrollPane(list), BorderLayout.CENTER);
