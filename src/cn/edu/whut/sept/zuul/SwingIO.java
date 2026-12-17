@@ -10,10 +10,11 @@ import java.util.concurrent.LinkedBlockingQueue;
  * <p>
  * 游戏逻辑在后台线程运行，输出到文本区；用户输入通过 {@link #submit(String)} 放入队列，
  * 再由 {@link #readLine()} 阻塞读取，从而实现与命令行相同的交互流程。
+ * 每次输出后还可以通知界面刷新状态面板。
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
- * @version 1.2
+ * @version 1.3
  */
 public class SwingIO implements GameIO
 {
@@ -22,6 +23,9 @@ public class SwingIO implements GameIO
 
     /** 存放用户提交命令的阻塞队列 */
     private final BlockingQueue<String> inputQueue = new LinkedBlockingQueue<>();
+
+    /** 输出变化后需要执行的界面刷新回调 */
+    private Runnable updateListener;
 
     /**
      * 构造图形界面 IO 对象。
@@ -37,7 +41,17 @@ public class SwingIO implements GameIO
     }
 
     /**
-     * 把文本追加到界面输出区。
+     * 设置输出变化后的界面刷新回调。
+     *
+     * @param listener 刷新回调，null 表示不通知
+     */
+    public void setUpdateListener(Runnable listener)
+    {
+        this.updateListener = listener;
+    }
+
+    /**
+     * 把文本追加到界面输出区，并通知状态面板刷新。
      *
      * @param text 要追加的文本
      */
@@ -48,6 +62,9 @@ public class SwingIO implements GameIO
         SwingUtilities.invokeLater(() -> {
             output.append(text);
             output.setCaretPosition(output.getDocument().getLength());
+            if (updateListener != null) {
+                updateListener.run();
+            }
         });
     }
 

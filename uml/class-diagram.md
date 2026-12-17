@@ -10,10 +10,24 @@ classDiagram
     }
 
     class GuiMain {
+        -Game game
+        -SwingIO io
+        -JTextField input
+        -JLabel statusLabel
+        -DefaultListModel~Item~ roomItemsModel
+        -DefaultListModel~Item~ bagItemsModel
+        -JList~Item~ roomItemList
+        -JList~Item~ bagItemList
         +GuiMain()
         +main(String[] args) void
         -createAndShowGui() void
-        -submit(JTextField input, SwingIO io) void
+        -createOutputArea() JTextArea
+        -createListPanel(String title, JList~Item~ list) JPanel
+        -addCommandButton(JPanel panel, String text, String command) void
+        -addPickupButton(JPanel panel) void
+        -addDropButton(JPanel panel) void
+        -submit(JTextField field, SwingIO swingIO) void
+        -refreshStatus() void
     }
 
     class Game {
@@ -134,7 +148,9 @@ classDiagram
     class SwingIO {
         -JTextArea output
         -BlockingQueue~String~ inputQueue
+        -Runnable updateListener
         +SwingIO(JTextArea output)
+        +setUpdateListener(Runnable listener) void
         +submit(String line) void
         +print(String text) void
         +println(String text) void
